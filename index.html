@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#13253b"><title>Steeles Inventory</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f8;color:#17283b;font:16px system-ui,-apple-system,sans-serif}header{background:#13253b;color:white;padding:22px 16px}main{max-width:720px;margin:auto;padding:16px}h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:0 0 12px}.muted{opacity:.75;font-size:13px}.card{background:white;border-radius:15px;padding:16px;margin:14px 0;box-shadow:0 2px 12px #17283b12}.field{margin:12px 0}label{display:block;font-weight:600;font-size:14px;margin-bottom:5px}input,textarea{width:100%;font:inherit;padding:11px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#17283b}input:focus,textarea:focus{outline:2px solid #4a91d2}button{font:inherit;font-weight:700;border:0;border-radius:11px;padding:13px 16px;cursor:pointer}button.primary{background:#1763aa;color:white}button.secondary{background:#e2e8f0;color:#17283b}.actions{display:flex;gap:9px;flex-wrap:wrap}.actions button{flex:1}#status{font-size:13px;margin-top:10px;color:#1763aa}textarea{min-height:250px;resize:vertical}footer{text-align:center;font-size:12px;color:#64748b;padding:20px} .row{display:flex;gap:8px;align-items:end}.row input{flex:1}
+</style></head><body><header><main style="padding:0"><h1>📋 Steeles Inventory</h1><div class="muted">Dessert & Drink • Daily stock check</div></main></header><main>
+<div class="card"><div class="row"><div style="flex:1"><label for="day">Ngày kiểm kê</label><input type="date" id="day"></div><button class="secondary" id="today">Hôm nay</button></div></div>
+<div id="fields"></div>
+<div class="card"><div class="actions"><button class="primary" id="copy">📋 Copy báo cáo</button><button class="secondary" id="preview">Xem text</button></div><div id="status" role="status"></div><textarea id="output" aria-label="Nội dung báo cáo" placeholder="Bấm Xem text để xem báo cáo"></textarea></div>
+<div class="card"><button class="secondary" id="clear">Xóa số lượng (ngày mới)</button><p class="muted">Dữ liệu được tự lưu trên thiết bị này. Không đồng bộ giữa các điện thoại.</p></div>
+</main><footer>Steeles Inventory • Offline-friendly single HTML file</footer>
+<script>
+const sections=[
+["Drinks",[["milk2","Sữa 2%","2 hộp"],["milk10","Sữa 10%","2 hộp"],["corn","Sữa ngô","2 chai lẻ (29/11)"],["thai","Trà thái","4 cup + 3 cup thạch"],["passion","Cốt chanh dây","2 cup phở + 2 nửa cup phở"],["kumquat","Cốt tắc","6 chai nhỏ"]]],
+["Panacotta",[["white","Hộp trắng","9 hộp"],["matcha","Matcha","3 phần + 0.3 hũ sauce"],["chocolate","Socola","3 phần + 0.3 hũ phở lớn"],["passionsauce","Chanh dây","0.2 hũ sauce"]]],
+["Dessert & Other",[["pomelo","Chè bưởi","0.5 hộp to"],["coconut","Cốt dừa","0.2 hộp"],["flakes","Vụn dừa khô","1 cup phở"],["flan","Caramel flan","7 phần"],["monin","Monin","7 chai"],["sugarcane","Nước mía","12 chai"],["coffee","Cafe xay","0.3 gói"]]]
+];
+const key="steeles-inventory-v1",saved=JSON.parse(localStorage.getItem(key)||"{}"),values=saved.values||{};
+const pad=n=>String(n).padStart(2,"0"),localDate=()=>{let d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const day=document.getElementById("day");day.value=saved.day||localDate();
+const fields=document.getElementById("fields");
+for(const [title,items] of sections){const box=document.createElement("section");box.className="card";const h=document.createElement("h2");h.textContent=title;box.append(h);for(const [id,label,example] of items){const div=document.createElement("div");div.className="field";const lab=document.createElement("label");lab.htmlFor=id;lab.textContent=label;const inp=document.createElement("input");inp.id=id;inp.type="text";inp.placeholder=example;inp.value=values[id]??example;inp.addEventListener("input",save);div.append(lab,inp);box.append(div)}fields.append(box)}
+function save(){const v={};for(const [,items] of sections)for(const [id] of items)v[id]=document.getElementById(id).value;localStorage.setItem(key,JSON.stringify({day:day.value,values:v}))}
+day.addEventListener("change",save);
+document.getElementById("today").onclick=()=>{day.value=localDate();save()};
+function report(){const d=day.value?new Date(day.value+"T12:00:00"):new Date();const date=d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});let out="Dessert & Drink (Steeles)\n\n"+date+"\n\n";for(const [title,items] of sections){if(title==="Panacotta")out+="Panacotta:\n\n";for(const [id,label] of items){const v=document.getElementById(id).value.trim();if(title==="Panacotta")out+="- "+label+": "+(v||"—")+"\n";else out+=label+": "+(v||"—")+"\n"}out+="\n"}return out.trim()}
+document.getElementById("preview").onclick=()=>document.getElementById("output").value=report();
+document.getElementById("copy").onclick=async()=>{const t=report();document.getElementById("output").value=t;try{await navigator.clipboard.writeText(t);document.getElementById("status").textContent="✓ Đã copy! Dán vào tin nhắn cho team."}catch(e){document.getElementById("output").focus();document.getElementById("output").select();document.getElementById("status").textContent="Trình duyệt chặn copy. Hãy chọn Copy từ ô text bên dưới."}};
+document.getElementById("clear").onclick=()=>{if(!confirm("Xóa toàn bộ số lượng để nhập ngày mới?"))return;for(const [,items] of sections)for(const [id] of items)document.getElementById(id).value="";day.value=localDate();save();document.getElementById("output").value="";document.getElementById("status").textContent="Đã xóa số lượng."};
+</script></body></html>
